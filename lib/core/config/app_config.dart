@@ -1,10 +1,10 @@
-﻿class AppConfig {
+class AppConfig {
   AppConfig._();
   static const String appName = 'AFCON PAMOJA 2027';
   static const String appVersion = '0.1.0';
 
   // Web/Chrome + Windows: localhost. Android emulator: 10.0.2.2
-  static const String apiBaseUrl = 'http://localhost:3100/api/v1';
+  static const String apiBaseUrl = 'https://afcon-pamoja-backend.onrender.com/api/v1';
 
   static const int apiTimeoutSeconds = 30;
 
