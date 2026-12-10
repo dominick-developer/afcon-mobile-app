@@ -97,3 +97,6 @@ afcon-pamoja-mobile/
 *.pyc
 .history/
 migrate_working_dir/
+# AI tool skills (optional)
+.agents/
+skills-lock.json
