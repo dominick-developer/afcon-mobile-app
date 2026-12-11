@@ -60,14 +60,26 @@ class _S extends State<EditProfileScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Edit Profile')),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
+ body: ListView(
+  padding: const EdgeInsets.all(20),
+  children: [
+    // Fan Preferences shortcut
+    ListTile(
+      leading: const Icon(Icons.tune, color: AppColors.green),
+      title: const Text(
+        'Fan Preferences',
+        style: TextStyle(fontWeight: FontWeight.w700),
+      ),
+      subtitle: const Text('Language, teams, interests'),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => context.push('/fan/preferences'),
+    ),
+    const SizedBox(height: 12),
+    // Avatar
+    Center(
+      child: Stack(
         children: [
-          // Avatar
-          Center(
-            child: Stack(
-              children: [
-                Container(
+          Container(
                   width: 100, height: 100,
                   decoration: const BoxDecoration(
                     gradient: AppColors.primaryGradient,

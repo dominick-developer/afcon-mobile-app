@@ -8,6 +8,10 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/constants/images.dart';
 import '../../../core/api/api_client.dart';
 import '../../authentication/data/auth_repository.dart';
+import '../../../shared/widgets/fan_header.dart';
+import '../../../shared/widgets/fan_quick_strip.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../shared/providers/current_user_provider.dart';
 
 class HomeFeedScreen extends StatefulWidget {
   const HomeFeedScreen({super.key});
@@ -40,45 +44,60 @@ class _S extends State<HomeFeedScreen> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    if (_loading) return _buildSkeleton();
+@override
+Widget build(BuildContext context) {
+  if (_loading) return _buildSkeleton();
 
-    return RefreshIndicator(
-      onRefresh: _load,
-      color: AppColors.primary,
-      backgroundColor: Colors.white,
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        child: Column(
-          children: [
-            // 1. HEADER (above hero)
-            _buildTopBar(),
-            // 2. HERO CARD
-            _buildHero(),
-            // 3. PAGE BACKGROUND with soft gradient
-            Container(
-              decoration: const BoxDecoration(
-                gradient: AppColors.softBgGradient,
-              ),
-              child: Column(
-                children: [
-                  const SizedBox(height: 24),
-                  if (_liveMatches.isNotEmpty) _buildLiveSection(),
-                  _buildQuickActions(),
-                  _buildForYou(),
-                  _buildUpcoming(),
-                  _buildCommunity(),
-                  const SizedBox(height: 120),
-                ],
-              ),
+  return RefreshIndicator(
+    onRefresh: _load,
+    color: AppColors.primary,
+    backgroundColor: Colors.white,
+    child: SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      child: Column(
+        children: [
+          // Welcome header (reads real user from provider)
+          Consumer(
+            builder: (context, ref, _) {
+              final userAsync = ref.watch(currentUserProvider);
+              final user = userAsync.valueOrNull;
+              return FanHeader(
+                fullName: user?.fullName ?? 'Guest Fan',
+                countryName: 'Tanzania', // TODO: resolve countryId -> name
+                avatarUrl: user?.avatarUrl,
+                unreadNotifications: 0,
+                onProfileTap: () => context.go('/profile'),
+                onNotificationsTap: () {},
+              );
+            },
+          ),
+          const FanQuickStrip(),
+
+          // Hero card
+          _buildHero(),
+
+          // Rest of feed
+          Container(
+            decoration: const BoxDecoration(
+              gradient: AppColors.softBgGradient,
             ),
-          ],
-        ),
+            child: Column(
+              children: [
+                const SizedBox(height: 24),
+                if (_liveMatches.isNotEmpty) _buildLiveSection(),
+                _buildQuickActions(),
+                _buildForYou(),
+                _buildUpcoming(),
+                _buildCommunity(),
+                const SizedBox(height: 120),
+              ],
+            ),
+          ),
+        ],
       ),
-    );
-  }
-
+    ),
+  );
+}
   Widget _buildSkeleton() => ListView(
     padding: const EdgeInsets.all(20),
     children: [
@@ -96,71 +115,6 @@ class _S extends State<HomeFeedScreen> {
         ),
       ),
     ],
-  );
-
-  Widget _buildTopBar() {
-    return Container(
-      color: AppColors.bgLight,
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-      child: Row(
-        children: [
-          Container(
-            width: 52, height: 52,
-            decoration: BoxDecoration(
-              gradient: AppColors.heroGradient,
-              borderRadius: BorderRadius.circular(18),
-              boxShadow: AppColors.softShadow(color: AppColors.primary),
-            ),
-            child: const Icon(Icons.sports_soccer, color: Colors.white, size: 28),
-          ),
-          const SizedBox(width: 14),
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Karibu,',
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  )),
-                Text('AFCON PAMOJA',
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -1,
-                  )),
-              ],
-            ),
-          ),
-          _circleBtn(PhosphorIconsFill.bell, AppColors.primary, () {}),
-          const SizedBox(width: 10),
-          _circleBtn(PhosphorIconsFill.signOut, AppColors.secondary, () async {
-            await AuthRepository().logout();
-            if (mounted) context.go('/login');
-          }),
-        ],
-      ),
-    );
-  }
-
-  Widget _circleBtn(IconData icon, Color color, VoidCallback onTap) => Material(
-    color: Colors.transparent,
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        width: 52, height: 52,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: AppColors.cardShadow,
-        ),
-        alignment: Alignment.center,
-        child: Icon(icon, color: color, size: 26),
-      ),
-    ),
   );
 
   Widget _buildHero() {

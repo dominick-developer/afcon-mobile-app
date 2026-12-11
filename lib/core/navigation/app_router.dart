@@ -1,4 +1,9 @@
+import '../../features/authentication/presentation/otp_verification_screen.dart';
+import '../../features/business_dashboard/presentation/business_dashboard_screen.dart';
+import '../../features/provider_dashboard/presentation/provider_dashboard_screen.dart';
 import 'package:go_router/go_router.dart';
+import '../../features/businesses/presentation/provider_wizard_screen.dart';
+import '../../features/fan_preferences/presentation/fan_preferences_screen.dart';
 import '../../features/onboarding/presentation/splash_screen.dart';
 import '../../features/onboarding/presentation/welcome_screen.dart';
 import '../../features/onboarding/presentation/language_country_screen.dart';
@@ -18,7 +23,6 @@ import '../../features/tourism/presentation/tour_guides_screen.dart';
 import '../../features/tourism/presentation/guide_profile_screen.dart';
 import '../../features/businesses/presentation/business_directory_screen.dart';
 import '../../features/businesses/presentation/business_details_screen.dart';
-import '../../features/businesses/presentation/register_business_screen.dart';
 import '../../features/businesses/presentation/my_businesses_screen.dart';
 import '../../features/marketplace/presentation/marketplace_home_screen.dart';
 import '../../features/marketplace/presentation/product_details_screen.dart';
@@ -55,6 +59,8 @@ import '../../features/profile/presentation/edit_profile_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import 'main_shell.dart';
 import 'page_transitions.dart';
+import '../../shared/widgets/account_type_guard.dart';
+import '../../features/businesses/presentation/business_wizard_screen.dart';
 
 final appRouter = GoRouter(
   initialLocation: '/splash',
@@ -65,6 +71,18 @@ final appRouter = GoRouter(
     GoRoute(path: '/language', builder: (_, __) => const LanguageCountryScreen()),
     GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
     GoRoute(path: '/register', builder: (_, __) => const RegisterScreen()),
+    GoRoute(
+  path: '/auth/verify',
+  builder: (_, state) {
+    final q = state.uri.queryParameters;
+    return OtpVerificationScreen(
+      email: q['email'],
+      phone: q['phone'],
+      accountType: q['accountType'] ?? 'fan',
+      dashboardDestination: q['dest'] ?? '/home',
+    );
+  },
+),
 
     ShellRoute(
       builder: (context, state, child) => MainShell(
@@ -79,7 +97,20 @@ final appRouter = GoRouter(
         GoRoute(path: '/profile', builder: (_, __) => const ProfileScreen()),
       ],
     ),
-
+GoRoute(
+  path: '/business/dashboard',
+  builder: (_, __) => const AccountTypeGuard(
+    requiredAccountType: 'business',
+    child: BusinessDashboardScreen(),
+  ),
+),
+GoRoute(
+  path: '/provider/dashboard',
+  builder: (_, __) => const AccountTypeGuard(
+    requiredAccountType: 'provider',
+    child: ProviderDashboardScreen(),
+  ),
+),
     GoRoute(path: '/football/fixtures', builder: (_, __) => const FixturesScreen()),
     GoRoute(path: '/football/standings', builder: (_, __) => const StandingsScreen()),
     GoRoute(path: '/football/teams', builder: (_, __) => const TeamsScreen()),
@@ -92,7 +123,14 @@ final appRouter = GoRouter(
     GoRoute(path: '/tour-guides/:id', builder: (_, s) => GuideProfileScreen(guideId: s.pathParameters['id']!)),
 
     GoRoute(path: '/businesses', builder: (_, __) => const BusinessDirectoryScreen()),
-    GoRoute(path: '/businesses/register', builder: (_, __) => const RegisterBusinessScreen()),
+    GoRoute(
+  path: '/businesses/register',
+  builder: (_, __) => const BusinessWizardScreen(),
+),
+GoRoute(
+  path: '/providers/register',
+  builder: (_, __) => const ProviderWizardScreen(),
+),
     GoRoute(path: '/businesses/mine', builder: (_, __) => const MyBusinessesScreen()),
     GoRoute(path: '/businesses/:id', builder: (_, s) => BusinessDetailsScreen(businessId: s.pathParameters['id']!)),
 
@@ -133,5 +171,9 @@ final appRouter = GoRouter(
 
     GoRoute(path: '/settings', builder: (_, __) => const SettingsScreen()),
     GoRoute(path: '/profile/edit', builder: (_, __) => const EditProfileScreen()),
+    GoRoute(
+  path: '/fan/preferences',
+  builder: (_, __) => const FanPreferencesScreen(),
+),
   ],
 );
