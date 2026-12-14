@@ -22,13 +22,42 @@ class _S extends State<LoginScreen> {
   void dispose() { _email.dispose(); _pass.dispose(); super.dispose(); }
 
   Future<void> _login() async {
-    setState(() { _loading = true; _error = null; });
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
-      await AuthRepository().login(
+      final auth = await AuthRepository().login(
         email: _email.text.trim(),
         password: _pass.text,
       );
-      if (mounted) context.go('/home');
+
+      if (!mounted) return;
+
+      final user = auth.user;
+      final email = user.email;
+      final phone = user.phone;
+      final acctType = user.accountType ?? 'fan';
+      final dest = user.dashboardDestination ?? '/home';
+
+      // Kama user ana email — redirect kwenye /auth/verify
+      // (backend ita-check kama ame-verify tayari; kama ndio, itaruhusu moja kwa moja)
+      if (email != null) {
+        final q = <String, String>{
+          'email': email,
+          if (phone != null) 'phone': phone,
+          'accountType': acctType,
+          'dest': dest,
+        };
+        final query = q.entries
+            .map((e) => '${e.key}=${Uri.encodeComponent(e.value)}')
+            .join('&');
+        context.go('/auth/verify?$query');
+        return;
+      }
+
+      // Fallback — nenda dashboard
+      context.go(dest);
     } catch (e) {
       setState(() => _error = e.toString().replaceFirst('ApiException: ', ''));
     } finally {
@@ -76,7 +105,7 @@ class _S extends State<LoginScreen> {
               onPressed: () => setState(() => _hidden = !_hidden),
               icon: Icon(_hidden ? Icons.visibility_off_outlined : Icons.visibility_outlined))),
           Align(alignment: Alignment.centerRight, child: TextButton(
-            onPressed: () {},
+            onPressed: () => context.push('/forgot-password'),
             child: const Text('Forgot Password?',
               style: TextStyle(color: AppColors.green, fontWeight: FontWeight.w800)))),
           const SizedBox(height: 15),

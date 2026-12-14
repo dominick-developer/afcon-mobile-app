@@ -167,7 +167,7 @@ class _ProviderDashboardScreenState extends State<ProviderDashboardScreen> {
             'Create your provider profile to start offering services, receiving bookings and managing availability.',
         actionLabel: 'Create Provider Profile',
         accentColor: AppColors.violet,
-        onAction: () => context.push('/businesses/register'),
+        onAction: () => context.push('/providers/register'),
       );
     }
 
@@ -639,7 +639,7 @@ class _ProfilePage extends StatelessWidget {
                       value: 'No categories assigned')
                 ]
               : business.categories
-                  .map((c) => _InfoRow(label: c.name, value: '✓'))
+                  .map((c) => _InfoRow(label: c.name, value: 'âœ“'))
                   .toList(),
         ),
         const SizedBox(height: 20),

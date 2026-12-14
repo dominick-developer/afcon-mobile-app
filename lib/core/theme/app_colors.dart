@@ -6,6 +6,7 @@ class AppColors {
   // ===== BRAND COLORS =====
   static const Color navy = Color(0xFF06245C);
   static const Color deepNavy = Color(0xFF031A43);
+  static const Color navyDark = Color(0xFF031A43); // New alias
   static const Color green = Color(0xFF079B62);
   static const Color gold = Color(0xFFFFC400);
   static const Color ink = Color(0xFF172344);
@@ -29,6 +30,7 @@ class AppColors {
   static const Color surfaceMuted = Color(0xFFF0F2FA);
   static const Color border = Color(0xFFDDE2F0);
   static const Color borderStrong = Color(0xFFDCE2F1);
+  static const Color paleSurface = Color(0xFFF8FAFC); // New alias for light background
 
   // ===== TEXT =====
   static const Color textPrimary = ink;
@@ -42,6 +44,13 @@ class AppColors {
   static const Color warning = Color(0xFFFFC400);
   static const Color error = Color(0xFFFF6B6B);
   static const Color info = Color(0xFF0878D1);
+
+  // ===== NEW PASTEL COLORS (For Dashboard Quick Actions) =====
+  static const Color pastelBlue = Color(0xFFE0F2FE);
+  static const Color pastelGreen = Color(0xFFDCFCE7);
+  static const Color pastelOrange = Color(0xFFFEF3C7);
+  static const Color pastelPurple = Color(0xFFF3E8FF);
+  static const Color pastelPink = Color(0xFFFCE7F3);
 
   // ===== LEGACY =====
   static const Color bgLight = Color(0xFFFAFBFF);

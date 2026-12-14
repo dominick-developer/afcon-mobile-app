@@ -31,13 +31,16 @@ class _S extends State<SplashScreen> {
       return;
     }
     try {
-      final user = await AuthRepository().me();
+      // Timeout ya sekunde 5 — usikae milele kama backend imelala
+      final user = await AuthRepository()
+          .me()
+          .timeout(const Duration(seconds: 5));
       if (mounted) context.go(user.dashboardDestination);
     } catch (_) {
+      // Kama token expired au network error → login upya
       if (mounted) context.go('/welcome');
     }
   }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(

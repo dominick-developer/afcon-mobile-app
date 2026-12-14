@@ -1,8 +1,9 @@
+import '../../../../core/utils/location_helper.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../data/business_wizard_models.dart';
 import '../../data/business_wizard_repository.dart';
-
+import '../../../../core/utils/location_helper.dart';
 class Step3Location extends StatefulWidget {
   final BusinessWizardState state;
   final ValueChanged<BusinessWizardState> onStateChanged;
@@ -41,6 +42,7 @@ class _Step3LocationState extends State<Step3Location> {
   bool _loadingRegions = false;
   bool _loadingCities = false;
   bool _saving = false;
+  bool _detecting = false;
   String? _error;
 
   @override
@@ -117,7 +119,33 @@ class _Step3LocationState extends State<Step3Location> {
       if (mounted) setState(() => _loadingCities = false);
     }
   }
-
+Future<void> _detectLocation() async {
+  setState(() {
+    _detecting = true;
+    _error = null;
+  });
+  try {
+    final result = await LocationHelper.getCurrentLocation();
+    setState(() {
+      _latCtrl.text = result.latitude.toStringAsFixed(6);
+      _lngCtrl.text = result.longitude.toStringAsFixed(6);
+      _detecting = false;
+    });
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Location detected successfully'),
+          backgroundColor: AppColors.success,
+        ),
+      );
+    }
+  } catch (e) {
+    setState(() {
+      _error = e.toString().replaceFirst('LocationException: ', '');
+      _detecting = false;
+    });
+  }
+}
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     if (widget.state.businessId == null) {
@@ -217,34 +245,54 @@ class _Step3LocationState extends State<Step3Location> {
             ),
           ),
 
-          const SizedBox(height: 14),
-          _label('Coordinates (optional)'),
-          Row(
-            children: [
-              Expanded(
-                child: TextFormField(
-                  controller: _latCtrl,
-                  keyboardType: TextInputType.number,
-                  decoration: _inputDec(
-                    hint: 'Latitude',
-                    icon: Icons.my_location,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: TextFormField(
-                  controller: _lngCtrl,
-                  keyboardType: TextInputType.number,
-                  decoration: _inputDec(
-                    hint: 'Longitude',
-                    icon: Icons.place_outlined,
-                  ),
-                ),
-              ),
-            ],
-          ),
-
+const SizedBox(height: 14),
+_label('Coordinates (optional)'),
+Row(
+  children: [
+    Expanded(
+      child: TextFormField(
+        controller: _latCtrl,
+        keyboardType: TextInputType.number,
+        decoration: _inputDec(
+          hint: 'Latitude',
+          icon: Icons.my_location,
+        ),
+      ),
+    ),
+    const SizedBox(width: 10),
+    Expanded(
+      child: TextFormField(
+        controller: _lngCtrl,
+        keyboardType: TextInputType.number,
+        decoration: _inputDec(
+          hint: 'Longitude',
+          icon: Icons.place_outlined,
+        ),
+      ),
+    ),
+  ],
+),
+const SizedBox(height: 10),
+SizedBox(
+  width: double.infinity,
+  child: OutlinedButton.icon(
+    onPressed: _detecting ? null : _detectLocation,
+    icon: _detecting
+        ? const SizedBox(
+            width: 16,
+            height: 16,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          )
+        : const Icon(Icons.gps_fixed),
+    label: Text(_detecting ? 'Detecting...' : 'Use My Current Location'),
+    style: OutlinedButton.styleFrom(
+      foregroundColor: AppColors.green,
+      side: const BorderSide(color: AppColors.green),
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      shape: const StadiumBorder(),
+    ),
+  ),
+),
           if (_error != null) ...[
             const SizedBox(height: 16),
             Container(

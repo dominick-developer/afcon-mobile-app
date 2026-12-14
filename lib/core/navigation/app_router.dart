@@ -2,6 +2,7 @@ import '../../features/authentication/presentation/otp_verification_screen.dart'
 import '../../features/business_dashboard/presentation/business_dashboard_screen.dart';
 import '../../features/provider_dashboard/presentation/provider_dashboard_screen.dart';
 import 'package:go_router/go_router.dart';
+import '../../features/tourism/presentation/explore_map_screen.dart';
 import '../../features/businesses/presentation/provider_wizard_screen.dart';
 import '../../features/fan_preferences/presentation/fan_preferences_screen.dart';
 import '../../features/onboarding/presentation/splash_screen.dart';
@@ -61,6 +62,9 @@ import 'main_shell.dart';
 import 'page_transitions.dart';
 import '../../shared/widgets/account_type_guard.dart';
 import '../../features/businesses/presentation/business_wizard_screen.dart';
+import '../../features/tourism/presentation/country_explore_page.dart';
+import '../../features/authentication/presentation/forgot_password_screen.dart';
+import '../../features/authentication/presentation/reset_password_screen.dart';
 
 final appRouter = GoRouter(
   initialLocation: '/splash',
@@ -70,6 +74,17 @@ final appRouter = GoRouter(
     GoRoute(path: '/onboarding', builder: (_, __) => const WelcomeScreen()),
     GoRoute(path: '/language', builder: (_, __) => const LanguageCountryScreen()),
     GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
+    GoRoute(
+  path: '/forgot-password',
+  builder: (_, __) => const ForgotPasswordScreen(),
+),
+GoRoute(
+  path: '/reset-password',
+  builder: (_, state) {
+    final email = state.uri.queryParameters['email'] ?? '';
+    return ResetPasswordScreen(email: email);
+  },
+),
     GoRoute(path: '/register', builder: (_, __) => const RegisterScreen()),
     GoRoute(
   path: '/auth/verify',
@@ -93,6 +108,23 @@ final appRouter = GoRouter(
         GoRoute(path: '/home', builder: (_, __) => const HomeFeedScreen()),
         GoRoute(path: '/football', builder: (_, __) => const FootballHomeScreen()),
         GoRoute(path: '/explore', builder: (_, __) => const ExploreScreen()),
+        GoRoute(
+  path: '/explore/country/:isoCode',
+  builder: (_, state) {
+    final iso = state.pathParameters['isoCode'] ?? 'TZ';
+    final name = state.uri.queryParameters['name'] ?? 'Tanzania';
+    final flag = state.uri.queryParameters['flag'] ?? '🇹🇿';
+    return CountryExplorePage(
+      countryIsoCode: iso,
+      countryName: name,
+      countryFlag: flag,
+    );
+  },
+),
+        GoRoute(
+  path: '/explore/map',
+  builder: (_, __) => const ExploreMapScreen(),
+),
         GoRoute(path: '/community', builder: (_, __) => const CommunityHomeScreen()),
         GoRoute(path: '/profile', builder: (_, __) => const ProfileScreen()),
       ],

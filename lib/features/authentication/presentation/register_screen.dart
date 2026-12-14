@@ -53,37 +53,33 @@ class _S extends State<RegisterScreen> {
               : 'UG';
       final accountType = _role.toUpperCase();
 
-      final auth = await AuthRepository().register(
-        email: _email.text.trim(),
-        phone: '$_dialCode${_phone.text.trim()}',
-        password: _pass.text,
-        fullName: _name.text.trim(),
-        countryCode: country,
-        accountType: accountType,
-      );
+final auth = await AuthRepository().register(
+  email: _email.text.trim(),
+  phone: '$_dialCode${_phone.text.trim()}',
+  password: _pass.text,
+  fullName: _name.text.trim(),
+  countryCode: country,
+  accountType: accountType,
+);
 
-      if (!mounted) return;
+if (!mounted) return;
 
-      final email = auth.user.email;
-      final phone = auth.user.phone;
-      final dest = auth.user.dashboardDestination ?? '/home';
-      final acctType = auth.user.accountType ?? 'fan';
+final email = auth.user.email;
+final phone = auth.user.phone;
+final acctType = auth.user.accountType ?? 'fan';
+final dest = auth.user.dashboardDestination ?? '/home';
 
-      if (email == null && phone == null) {
-        context.go(dest);
-        return;
-      }
-
-      final q = <String, String>{
-        if (email != null) 'email': email,
-        if (phone != null) 'phone': phone,
-        'accountType': acctType,
-        'dest': dest,
-      };
-      final query = q.entries
-          .map((e) => '${e.key}=${Uri.encodeComponent(e.value)}')
-          .join('&');
-      context.go('/auth/verify?$query');
+// KILA MARA — redirect kwenye /auth/verify (hakuna skip)
+final q = <String, String>{
+  if (email != null) 'email': email,
+  if (phone != null) 'phone': phone,
+  'accountType': acctType,
+  'dest': dest,
+};
+final query = q.entries
+    .map((e) => '${e.key}=${Uri.encodeComponent(e.value)}')
+    .join('&');
+context.go('/auth/verify?$query');
     } catch (e) {
       setState(() => _error = e.toString().replaceFirst('ApiException: ', ''));
     } finally {

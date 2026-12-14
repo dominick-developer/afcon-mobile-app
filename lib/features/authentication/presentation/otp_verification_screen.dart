@@ -71,7 +71,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
   Future<void> _verify() async {
     final code = _isEmailTab ? _emailCtrl.text.trim() : _phoneCtrl.text.trim();
     if (code.length < 4) {
-      setState(() => _error = 'Enter the ${code.length == 0 ? "6" : "full"} digit code');
+      setState(() => _error = 'Enter the ${code.isEmpty ? "6" : "full"} digit code');
       return;
     }
 
@@ -89,14 +89,10 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
 
       if (!mounted) return;
 
-      // If both verified (or only one channel existed), proceed to dashboard
       final hasMore =
-          (widget.email != null && widget.phone != null) &&
-              _isEmailTab &&
-              (widget.phone != null);
+          (widget.email != null && widget.phone != null) && _isEmailTab;
 
       if (hasMore) {
-        // Switch to phone tab for second verification
         setState(() {
           _verifying = false;
           _error = null;
@@ -134,7 +130,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('New code sent. Check your ${"inbox"} / SMS.'),
+            content: Text('New code sent. Check your inbox / SMS.'),
             backgroundColor: AppColors.success,
           ),
         );
@@ -148,7 +144,15 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
   }
 
   void _skipForNow() {
-    context.go(widget.dashboardDestination);
+    // Email verification is REQUIRED — no skip allowed
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Email verification is required to continue.'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    }
   }
 
   @override
@@ -272,9 +276,9 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(
+                  const Text(
                     "Didn't receive it? ",
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 13, color: AppColors.textSecondary),
                   ),
                   TextButton(
@@ -305,10 +309,10 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
                 child: TextButton(
                   onPressed: _skipForNow,
                   child: const Text(
-                    'Skip for now',
+                    'Email verification required',
                     style: TextStyle(
                       color: AppColors.textTertiary,
-                      fontSize: 13,
+                      fontSize: 12,
                     ),
                   ),
                 ),

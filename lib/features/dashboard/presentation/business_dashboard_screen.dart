@@ -1,21 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/widgets/brand_widgets.dart';
+import '../../../shared/widgets/dashboard_scaffold.dart';
 import '../../businesses/data/business_models.dart';
 import '../../businesses/data/business_repository.dart';
 
 class BusinessDashboardScreen extends StatefulWidget {
   const BusinessDashboardScreen({super.key});
-
   @override
-  State<BusinessDashboardScreen> createState() =>
-      _BusinessDashboardScreenState();
+  State<BusinessDashboardScreen> createState() => _BusinessDashboardScreenState();
 }
 
 class _BusinessDashboardScreenState extends State<BusinessDashboardScreen> {
   final _repo = BusinessRepository();
   late Future<List<Business>> _future;
+  String _selectedNav = 'home';
 
   @override
   void initState() {
@@ -23,402 +22,289 @@ class _BusinessDashboardScreenState extends State<BusinessDashboardScreen> {
     _future = _repo.getMyBusinesses();
   }
 
-  Future<void> _refresh() async {
-    setState(() => _future = _repo.getMyBusinesses());
-    await _future;
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.pale,
-      appBar: AppBar(
-        title: const Text('Business Dashboard'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: _refresh,
-          ),
-        ],
-      ),
-      body: RefreshIndicator(
-        onRefresh: _refresh,
-        child: FutureBuilder<List<Business>>(
-          future: _future,
-          builder: (context, snap) {
-            if (snap.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            if (snap.hasError) {
-              return _ErrorView(
-                message: snap.error.toString(),
-                onRetry: _refresh,
-              );
-            }
-            final businesses = snap.data ?? [];
-            if (businesses.isEmpty) {
-              return _EmptyView(onCreate: () => context.push('/businesses/register'));
-            }
-            return _BusinessList(
-              businesses: businesses,
-              onRefresh: _refresh,
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
+    return FutureBuilder<List<Business>>(
+      future: _future,
+      builder: (context, snap) {
+        final businesses = snap.data ?? [];
+        final primary = businesses.isNotEmpty ? businesses.first : null;
 
-class _BusinessList extends StatelessWidget {
-  final List<Business> businesses;
-  final Future<void> Function() onRefresh;
-  const _BusinessList({required this.businesses, required this.onRefresh});
-
-  @override
-  Widget build(BuildContext context) {
-    final primary = businesses.first;
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        // Verification status card
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: _statusColor(primary.status).withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: _statusColor(primary.status).withValues(alpha: 0.3),
-            ),
-          ),
-          child: Row(
-            children: [
-              Icon(_statusIcon(primary.status),
-                  color: _statusColor(primary.status), size: 32),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Verification: ${primary.status}',
-                      style: TextStyle(
-                        color: _statusColor(primary.status),
-                        fontWeight: FontWeight.w900,
-                        fontSize: 15,
-                      ),
-                    ),
-                    if (primary.pendingVerifications > 0)
-                      Text(
-                        '${primary.pendingVerifications} pending submission(s)',
-                        style: TextStyle(
-                          color: _statusColor(primary.status),
-                          fontSize: 12,
-                        ),
-                      )
-                    else if (primary.status == 'PENDING')
-                      const Text(
-                        'Submit verification documents to get verified',
-                        style: TextStyle(fontSize: 12),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-
-        // Profile completion
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.border),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const Text('Profile completion',
-                      style: TextStyle(fontWeight: FontWeight.w800)),
-                  const Spacer(),
-                  Text('${primary.completionPercent}%',
-                      style: const TextStyle(
-                          fontWeight: FontWeight.w900,
-                          color: AppColors.green)),
-                ],
-              ),
-              const SizedBox(height: 8),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: LinearProgressIndicator(
-                  value: primary.completionPercent / 100,
-                  minHeight: 8,
-                  backgroundColor: AppColors.border,
-                  valueColor:
-                      const AlwaysStoppedAnimation(AppColors.green),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-
-        // Business header
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.border),
-          ),
-          child: Row(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: (primary.profile?.logoUrl?.isNotEmpty == true)
-                    ? Image.network(primary.profile!.logoUrl!,
-                        width: 56, height: 56, fit: BoxFit.cover)
-                    : Container(
-                        width: 56,
-                        height: 56,
-                        color: AppColors.primarySoft,
-                        child: const Icon(Icons.storefront,
-                            color: AppColors.green, size: 28),
-                      ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(primary.name,
-                        style: const TextStyle(
-                            fontSize: 18, fontWeight: FontWeight.w900)),
-                    if (primary.profile?.description?.isNotEmpty == true)
-                      Text(
-                        primary.profile!.description!,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontSize: 12, color: AppColors.textSecondary),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 24),
-
-        const Text('Quick Actions',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 12),
-
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          childAspectRatio: 1.3,
-          children: [
-            _ActionCard(
-              icon: Icons.inventory_2_outlined,
-              label: 'Products',
-              color: AppColors.green,
-              onTap: () => context.push(
-                  '/marketplace/seller/products/${primary.id}'),
-            ),
-            _ActionCard(
-              icon: Icons.receipt_long_outlined,
-              label: 'Orders',
-              color: AppColors.accent,
-              onTap: () => context.push(
-                  '/marketplace/seller/orders/${primary.id}'),
-            ),
-            _ActionCard(
-              icon: Icons.calendar_month_outlined,
-              label: 'Bookings',
-              color: AppColors.violet,
-              onTap: () =>
-                  context.push('/provider/bookings/${primary.id}'),
-            ),
-            _ActionCard(
-              icon: Icons.workspace_premium_outlined,
-              label: 'Subscription',
-              color: AppColors.gold,
-              onTap: () =>
-                  context.push('/subscriptions/plans/${primary.id}'),
-            ),
+        return DashboardScaffold(
+          title: 'Business Dashboard',
+          subtitle: primary?.name ?? 'Store',
+          headerIcon: Icons.storefront,
+          headerColor: AppColors.navy,
+          navItems: const [
+            DashboardNavItem(id: 'home', icon: Icons.dashboard_outlined, label: 'Dashboard'),
+            DashboardNavItem(id: 'profile', icon: Icons.store_outlined, label: 'My Business'),
+            DashboardNavItem(id: 'products', icon: Icons.inventory_2_outlined, label: 'Products'),
+            DashboardNavItem(id: 'orders', icon: Icons.receipt_long_outlined, label: 'Orders'),
+            DashboardNavItem(id: 'customers', icon: Icons.people_outline, label: 'Customers'),
+            DashboardNavItem(id: 'marketing', icon: Icons.campaign_outlined, label: 'Marketing'),
+            DashboardNavItem(id: 'analytics', icon: Icons.analytics_outlined, label: 'Analytics'),
+            DashboardNavItem(id: 'subscription', icon: Icons.workspace_premium_outlined, label: 'Subscription'),
+            DashboardNavItem(id: 'reviews', icon: Icons.star_outline, label: 'Reviews'),
+            DashboardNavItem(id: 'settings', icon: Icons.settings_outlined, label: 'Settings'),
           ],
-        ),
-        const SizedBox(height: 24),
+          selectedNavId: _selectedNav,
+          onNavSelected: (id) => setState(() => _selectedNav = id),
+          actions: [
+            IconButton(icon: const Icon(Icons.notifications_none, color: AppColors.ink), onPressed: () {}),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(color: Colors.white, border: Border.all(color: AppColors.border), borderRadius: BorderRadius.circular(20)),
+              child: const Row(
+                children: [Text('EN', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)), Icon(Icons.keyboard_arrow_down, size: 16)],
+              ),
+            )
+          ],
+          body: primary == null 
+            ? const Center(child: Text("No business found. Please create one."))
+            : _buildDashboardContent(primary),
+        );
+      },
+    );
+  }
 
-        // All businesses list
-        if (businesses.length > 1) ...[
-          const Text('All Businesses',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 12),
-          ...businesses.map((b) => Container(
-                margin: const EdgeInsets.only(bottom: 8),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: Row(
+  Widget _buildDashboardContent(Business biz) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Header Info
+        Row(
+          children: [
+            Container(
+              width: 50, height: 50,
+              decoration: BoxDecoration(color: Colors.orange.shade100, borderRadius: BorderRadius.circular(12)),
+              child: const Icon(Icons.store, color: Colors.orange),
+            ),
+            const SizedBox(width: 12),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
-                    const Icon(Icons.storefront, color: AppColors.green),
-                    const SizedBox(width: 12),
-                    Expanded(child: Text(b.name)),
-                    Text(b.status,
-                        style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            color: _statusColor(b.status))),
+                    Text(biz.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(color: AppColors.pastelGreen, borderRadius: BorderRadius.circular(6)),
+                      child: const Text('Verified', style: TextStyle(color: Colors.green, fontSize: 10, fontWeight: FontWeight.bold)),
+                    )
                   ],
                 ),
-              )),
-          const SizedBox(height: 16),
-        ],
-
-        // Add new business
-        TextButton.icon(
-          onPressed: () => context.push('/businesses/register'),
-          icon: const Icon(Icons.add_business, color: AppColors.green),
-          label: const Text('Add Another Business',
-              style: TextStyle(
-                  color: AppColors.green, fontWeight: FontWeight.w900)),
-        ),
-      ],
-    );
-  }
-
-  Color _statusColor(String status) {
-    switch (status) {
-      case 'VERIFIED':
-        return AppColors.green;
-      case 'REJECTED':
-      case 'SUSPENDED':
-        return AppColors.error;
-      default:
-        return AppColors.warning;
-    }
-  }
-
-  IconData _statusIcon(String status) {
-    switch (status) {
-      case 'VERIFIED':
-        return Icons.verified;
-      case 'REJECTED':
-      case 'SUSPENDED':
-        return Icons.cancel;
-      default:
-        return Icons.pending_outlined;
-    }
-  }
-}
-
-class _ActionCard extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final Color color;
-  final VoidCallback onTap;
-  const _ActionCard({
-    required this.icon,
-    required this.label,
-    required this.color,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: color, size: 32),
-            const SizedBox(height: 8),
-            Text(label,
-                style: const TextStyle(
-                    fontWeight: FontWeight.w800, fontSize: 13)),
+                const SizedBox(height: 4),
+                const Row(
+                  children: [
+                    Icon(Icons.location_on, size: 12, color: AppColors.textSecondary),
+                    SizedBox(width: 4),
+                    Text('Dar es Salaam, Tanzania', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                  ],
+                )
+              ],
+            )
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _EmptyView extends StatelessWidget {
-  final VoidCallback onCreate;
-  const _EmptyView({required this.onCreate});
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(32),
-      children: [
-        const SizedBox(height: 60),
-        const Center(child: BrandMark(size: 100)),
-        const SizedBox(height: 24),
-        const Text('Welcome to your Business Dashboard',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 12),
-        const Text(
-          'You haven\'t created a business yet.\nCreate your first business profile to start selling, managing orders and bookings.',
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
         ),
         const SizedBox(height: 32),
-        ElevatedButton.icon(
-          onPressed: onCreate,
-          icon: const Icon(Icons.add_business),
-          label: const Text('Create Business Profile'),
+        
+        // Page Title + Button
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Business Dashboard', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
+                Text('Grow your business with AFCON PAMOJA 2027', style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+              ],
+            ),
+            ElevatedButton.icon(
+              onPressed: () {},
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Add Product'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.gold, foregroundColor: AppColors.navy,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              ),
+            )
+          ],
         ),
+        const SizedBox(height: 24),
+
+        // Stats Row
+        Row(
+          children: [
+            _buildStatCard('Total Products', '24', Icons.inventory, Colors.blue, AppColors.pastelBlue),
+            const SizedBox(width: 16),
+            _buildStatCard('New Orders', '12', Icons.shopping_cart, Colors.green, AppColors.pastelGreen),
+            const SizedBox(width: 16),
+            _buildStatCard('Pending Orders', '5', Icons.access_time, Colors.orange, AppColors.pastelOrange),
+            const SizedBox(width: 16),
+            _buildStatCard('Profile Views', '3.2K', Icons.visibility, Colors.purple, AppColors.pastelPurple),
+          ],
+        ),
+        const SizedBox(height: 32),
+
+        // Quick Actions
+        const Text('Quick Actions', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            _buildQuickAction('Add Product', Icons.add_box, AppColors.pastelBlue, Colors.blue),
+            const SizedBox(width: 16),
+            _buildQuickAction('Manage Orders', Icons.shopping_bag, AppColors.pastelGreen, Colors.green),
+            const SizedBox(width: 16),
+            _buildQuickAction('Promote Business', Icons.campaign, AppColors.pastelOrange, Colors.orange),
+            const SizedBox(width: 16),
+            _buildQuickAction('View Analytics', Icons.bar_chart, AppColors.pastelPurple, Colors.purple),
+          ],
+        ),
+        const SizedBox(height: 32),
+
+        // Bottom Section (Activity & Chart)
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Recent Activity
+            Expanded(
+              flex: 1,
+              child: Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.border)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('Recent Activity', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+                        Text('View All →', style: TextStyle(fontSize: 12, color: Colors.blue, fontWeight: FontWeight.bold)),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    _buildActivityItem('New order #ORD-1024', '2 min ago', Icons.receipt, Colors.orange),
+                    _buildActivityItem('Customer inquiry', '5 min ago', Icons.message, Colors.blue),
+                    _buildActivityItem('Product updated', '10 min ago', Icons.edit, Colors.orange),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 24),
+            // Sales Performance Chart
+            Expanded(
+              flex: 1,
+              child: Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.border)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('Business Performance', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+                        Text('Last 30 Days', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                    SizedBox(
+                      height: 120,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          _buildBar(0.4, 'Mon'), _buildBar(0.6, 'Tue'), _buildBar(0.8, 'Wed'),
+                          _buildBar(1.0, 'Thu'), _buildBar(0.5, 'Fri'), _buildBar(0.7, 'Sat'), _buildBar(0.9, 'Sun'),
+                        ],
+                      ),
+                    )
+                  ],
+                ),
+              ),
+            )
+          ],
+        )
       ],
     );
   }
-}
 
-class _ErrorView extends StatelessWidget {
-  final String message;
-  final VoidCallback onRetry;
-  const _ErrorView({required this.message, required this.onRetry});
+  Widget _buildStatCard(String title, String value, IconData icon, Color iconColor, Color bgColor) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.border)),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(color: bgColor, borderRadius: BorderRadius.circular(10)),
+              child: Icon(icon, color: iconColor, size: 20),
+            ),
+            const SizedBox(width: 12),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
+                Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+              ],
+            )
+          ],
+        ),
+      ),
+    );
+  }
 
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(32),
+  Widget _buildQuickAction(String title, IconData icon, Color bgColor, Color iconColor) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 20),
+        decoration: BoxDecoration(color: bgColor, borderRadius: BorderRadius.circular(16)),
+        child: Column(
+          children: [
+            Icon(icon, color: iconColor, size: 28),
+            const SizedBox(height: 12),
+            Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.ink)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildActivityItem(String title, String time, IconData icon, Color color) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Row(
+        children: [
+          Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(8)), child: Icon(icon, color: color, size: 16)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                Text(time, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+              ],
+            ),
+          )
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBar(double heightFactor, String label) {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.end,
       children: [
-        const SizedBox(height: 60),
-        const Icon(Icons.cloud_off, size: 64, color: AppColors.error),
-        const SizedBox(height: 16),
-        Text(
-          'Could not load businesses\n\n$message',
-          textAlign: TextAlign.center,
-          style: const TextStyle(color: AppColors.textSecondary),
+        Container(
+          width: 20,
+          height: 100 * heightFactor,
+          decoration: BoxDecoration(color: Colors.blue.shade400, borderRadius: BorderRadius.circular(6)),
         ),
-        const SizedBox(height: 24),
-        ElevatedButton.icon(
-          onPressed: onRetry,
-          icon: const Icon(Icons.refresh),
-          label: const Text('Try Again'),
-        ),
+        const SizedBox(height: 8),
+        Text(label, style: const TextStyle(fontSize: 10, color: AppColors.textSecondary)),
       ],
     );
   }

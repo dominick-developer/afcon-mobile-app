@@ -66,7 +66,41 @@ class TourismRepository {
         .map((e) => DestinationCategory.fromJson(e as Map<String, dynamic>))
         .toList();
   }
+  // ---------- Countries (for Featured section) ----------
+  Future<List<Map<String, dynamic>>> listCountries() async {
+    final r = await _dio.get('/locations/countries');
+    final data = (r.data is Map<String, dynamic> && r.data['data'] is List)
+        ? r.data['data'] as List
+        : (r.data is List ? r.data as List : <dynamic>[]);
+    return data.whereType<Map<String, dynamic>>().toList();
+  }
 
+  // ---------- Destinations by Country ISO (for Featured section) ----------
+  Future<List<Destination>> listDestinationsByCountry({
+    required String countryIsoCode,
+    String? search,
+    int limit = 10,
+  }) async {
+    final countries = await listCountries();
+    final country = countries.firstWhere(
+      (c) => c['isoCode'] == countryIsoCode.toUpperCase(),
+      orElse: () => <String, dynamic>{},
+    );
+    if (country.isEmpty) return [];
+
+    final r = await _dio.get('/destinations', queryParameters: {
+      'countryId': country['id'],
+      if (search != null && search.isNotEmpty) 'search': search,
+    });
+    final data = (r.data is Map<String, dynamic> && r.data['data'] is List)
+        ? r.data['data'] as List
+        : (r.data is List ? r.data as List : <dynamic>[]);
+    return data
+        .whereType<Map<String, dynamic>>()
+        .take(limit)
+        .map(Destination.fromJson)
+        .toList();
+  }
   // ---------- Destinations ----------
   Future<List<Destination>> list({
     String? countryId,

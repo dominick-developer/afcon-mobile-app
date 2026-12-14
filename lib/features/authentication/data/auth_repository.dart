@@ -35,6 +35,30 @@ class AuthRepository {
     }
   }
 
+  Future<void> forgotPassword(String email) async {
+    try {
+      await _dio.post('/auth/forgot-password', data: {'email': email});
+    } on DioException catch (e) {
+      throw _map(e);
+    }
+  }
+
+  Future<void> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async {
+    try {
+      await _dio.post('/auth/reset-password', data: {
+        'email': email,
+        'code': code,
+        'password': newPassword,
+      });
+    } on DioException catch (e) {
+      throw _map(e);
+    }
+  }
+
   Future<AuthResponse> login({
     String? email,
     String? phone,
@@ -164,7 +188,7 @@ class CurrentUser {
   factory CurrentUser.fromJson(Map<String, dynamic> j) {
     final profile = (j['profile'] as Map<String, dynamic>?) ?? {};
     return CurrentUser(
-      id: j['id'] as String,
+      id: j['id']?.toString() ?? '',
       email: j['email'] as String?,
       phone: j['phone'] as String?,
       emailVerifiedAt: j['emailVerifiedAt'] as String?,
