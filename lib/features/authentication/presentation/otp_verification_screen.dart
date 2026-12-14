@@ -35,13 +35,27 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
   int _resendCooldown = 0;
   Timer? _timer;
 
+  bool get _hasEmail => widget.email != null && widget.email!.trim().isNotEmpty;
+  bool get _hasPhone => widget.phone != null && widget.phone!.trim().isNotEmpty;
+  bool get _hasBoth => _hasEmail && _hasPhone;
+
+  bool get _isEmailTab {
+    if (_hasBoth) return _tabController.index == 0;
+    return _hasEmail;
+  }
+
   @override
   void initState() {
     super.initState();
     _tabController = TabController(
-      length: (widget.email != null && widget.phone != null) ? 2 : 1,
+      length: _hasBoth ? 2 : 1,
       vsync: this,
     );
+    _tabController.addListener(() {
+      if (mounted) {
+        setState(() => _error = null);
+      }
+    });
     _startCooldown();
   }
 
@@ -66,8 +80,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
     super.dispose();
   }
 
-  bool get _isEmailTab => _tabController.index == 0;
-
   Future<void> _verify() async {
     final code = _isEmailTab ? _emailCtrl.text.trim() : _phoneCtrl.text.trim();
     if (code.length < 4) {
@@ -89,26 +101,19 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
 
       if (!mounted) return;
 
-      final hasMore =
-          (widget.email != null && widget.phone != null) && _isEmailTab;
-
-      if (hasMore) {
-        setState(() {
-          _verifying = false;
-          _error = null;
-        });
-        _tabController.animateTo(1);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Email verified. Now verify your phone.'),
-            backgroundColor: AppColors.success,
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _isEmailTab ? 'Email verified!' : 'Phone verified!',
           ),
-        );
-        return;
-      }
+          backgroundColor: AppColors.success,
+        ),
+      );
 
+      // Proceed immediately once EITHER email or phone is verified
       context.go(widget.dashboardDestination);
     } catch (e) {
+      if (!mounted) return;
       setState(() =>
           _error = e.toString().replaceFirst('ApiException: ', ''));
     } finally {
@@ -136,6 +141,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
         );
       }
     } catch (e) {
+      if (!mounted) return;
       setState(() =>
           _error = e.toString().replaceFirst('ApiException: ', ''));
     } finally {
@@ -144,11 +150,14 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
   }
 
   void _skipForNow() {
-    // Email verification is REQUIRED — no skip allowed
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Email verification is required to continue.'),
+        SnackBar(
+          content: Text(
+            _hasBoth
+                ? 'Please verify either your email or phone number to continue.'
+                : 'Account verification is required to continue.',
+          ),
           backgroundColor: AppColors.error,
         ),
       );
@@ -157,8 +166,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
 
   @override
   Widget build(BuildContext context) {
-    final hasBoth = widget.email != null && widget.phone != null;
-
     return Scaffold(
       backgroundColor: AppColors.pale,
       body: SafeArea(
@@ -191,9 +198,13 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
               ),
               const SizedBox(height: 7),
               Text(
-                _isEmailTab
-                    ? 'We sent a code to ${widget.email ?? "your email"}'
-                    : 'We sent an SMS to ${widget.phone ?? "your phone"}',
+                _hasBoth
+                    ? (_isEmailTab
+                        ? 'Choose Email or Phone • Code sent to ${widget.email}'
+                        : 'Choose Email or Phone • SMS sent to ${widget.phone}')
+                    : (_isEmailTab
+                        ? 'We sent a code to ${widget.email ?? "your email"}'
+                        : 'We sent an SMS to ${widget.phone ?? "your phone"}'),
                 style: const TextStyle(
                   color: AppColors.ink,
                   fontSize: 14,
@@ -201,7 +212,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
               ),
               const SizedBox(height: 24),
 
-              if (hasBoth) ...[
+              if (_hasBoth) ...[
                 Container(
                   decoration: BoxDecoration(
                     color: Colors.white,
@@ -265,9 +276,9 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
                           child: CircularProgressIndicator(
                               strokeWidth: 2.5, color: Colors.white),
                         )
-                      : const Text(
-                          'Verify',
-                          style: TextStyle(
+                      : Text(
+                          _isEmailTab ? 'Verify Email' : 'Verify Phone',
+                          style: const TextStyle(
                               fontSize: 17, fontWeight: FontWeight.w900),
                         ),
                 ),
@@ -308,9 +319,11 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
               Center(
                 child: TextButton(
                   onPressed: _skipForNow,
-                  child: const Text(
-                    'Email verification required',
-                    style: TextStyle(
+                  child: Text(
+                    _hasBoth
+                        ? 'Verify email or phone to continue'
+                        : 'Verification required',
+                    style: const TextStyle(
                       color: AppColors.textTertiary,
                       fontSize: 12,
                     ),
